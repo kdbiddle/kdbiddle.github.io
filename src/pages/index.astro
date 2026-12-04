@@ -1,0 +1,58 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+
+const work = [
+  { number: "01", title: "Complex product workspace", description: "Frontend work on a complex product workflow." },
+  { number: "02", title: "New product capability", description: "Product work across frontend and backend systems." },
+  { number: "03", title: "Map rendering performance", description: "Investigating performance in a map-based interface." },
+];
+---
+
+<SiteLayout title="Home" description="Kevin Biddle is a software engineer focused on React and TypeScript frontend products, APIs, and integrations." currentPage="home">
+  <section class="home-hero">
+    <div class="container hero-layout">
+      <div class="hero-copy">
+      <p class="eyebrow">Kevin Biddle · Software Engineer</p>
+      <h1 class="display-title hero-title">I build complex <span class="second-line">product interfaces.</span></h1>
+      <p class="lead">My core work is React and TypeScript. I also work across APIs, integrations, and product delivery.</p>
+      <div class="hero-actions">
+        <a class="button button-primary" href="/work/">View case study candidates <span aria-hidden="true">↗</span></a>
+        <a class="button" href="/about/#contact">Get in touch</a>
+      </div>
+      <div class="signal-row" aria-label="Areas of focus">
+        <span>React + TypeScript</span><span>Frontend architecture</span><span>Cross-team delivery</span>
+      </div>
+      </div>
+      <img class="hero-portrait" src="/kevin-headshot.jpeg" alt="Kevin Biddle" width="800" height="800" fetchpriority="high" />
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-heading">
+        <div><p class="eyebrow">Potential case studies</p><h2>Work I may write about.</h2></div>
+        <a href="/work/">See all candidates <span aria-hidden="true">↗</span></a>
+      </div>
+      <p class="section-intro">I’m confirming my role, outcomes, and what I can share before drafting these stories.</p>
+      <div class="card-grid">
+        {work.map((item) => (
+          <article class="card">
+            <span class="card-number">{item.number} / CANDIDATE</span>
+            <h3>{item.title}</h3><p>{item.description}</p>
+            <span class="card-status">Potential case study</span>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-heading">
+        <div><p class="eyebrow">Writing</p><h2>Possible article topics.</h2></div>
+        <a href="/writing/">See possible topics <span aria-hidden="true">↗</span></a>
+      </div>
+      <p class="section-intro">I’m considering a few topics in frontend engineering, asynchronous workflows, and performance.</p>
+    </div>
+  </section>
+</SiteLayout>

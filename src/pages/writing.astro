@@ -1,0 +1,34 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+
+const topics = [
+  "Keeping large React apps maintainable",
+  "Handling asynchronous data in React interfaces",
+  "Making asynchronous product workflows reliable",
+  "Investigating rendering performance in map-based interfaces",
+];
+---
+
+<SiteLayout title="Writing" description="Planned technical writing topics about frontend engineering, workflows, performance, and architecture." currentPage="writing">
+  <section class="page-hero">
+    <div class="container">
+      <p class="eyebrow">Writing & artifacts</p>
+      <h1 class="display-title">Topics I’m considering</h1>
+      <p class="lead">I want to explain the engineering choices behind the work: what problem I faced, what options I considered, and why I chose an approach.</p>
+    </div>
+  </section>
+  <section class="section">
+    <div class="container">
+      <p class="placeholder-note">These are possible topics, not published articles. I’ll choose one when I have a concrete example I can share.</p>
+      <ol class="topic-list">
+        {topics.map((topic, index) => (
+          <li>
+            <span class="topic-index">{String(index + 1).padStart(2, "0")}</span>
+            <span class="topic-title">{topic}</span>
+            <span class="topic-status">Possible topic</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </section>
+</SiteLayout>

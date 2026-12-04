@@ -1,0 +1,35 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+
+const candidates = [
+  { number: "01", title: "Complex product workspace", focus: "Frontend architecture · TypeScript · React", summary: "Frontend structure and workflow decisions for a complex product." },
+  { number: "02", title: "New product capability", focus: "Product development · Integration · Full-stack work", summary: "A product capability spanning frontend and backend systems." },
+  { number: "03", title: "Map rendering performance", focus: "Rendering · Maps · Performance analysis", summary: "Investigating rendering performance in a map-based interface." },
+];
+---
+
+<SiteLayout title="Work" description="Selected professional engineering case studies by Kevin Biddle." currentPage="work">
+  <section class="page-hero">
+    <div class="container">
+      <p class="eyebrow">Case study candidates</p>
+      <h1 class="display-title">Potential case studies</h1>
+      <p class="lead">These are candidate stories, not finished case studies. I’m checking my role, outcomes, and what I can share before drafting them.</p>
+    </div>
+  </section>
+  <section class="section">
+    <div class="container">
+      <div class="card-grid">
+        {candidates.map((item) => (
+          <article class="card">
+            <span class="card-number">{item.number} / CANDIDATE</span>
+            <h2>{item.title}</h2><p class="work-focus">{item.focus}</p><p>{item.summary}</p>
+            <span class="card-status">Potential case study</span>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+</SiteLayout>
+<style>
+  .work-focus { margin-bottom: 0.65rem !important; color: var(--green) !important; font-size: 0.72rem !important; font-family: var(--mono); }
+</style>
