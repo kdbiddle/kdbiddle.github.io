@@ -5,7 +5,6 @@ const candidates = [
   { number: "01", title: "Complex product workspace", focus: "Frontend architecture · TypeScript · React", summary: "Frontend structure and workflow decisions for a complex product." },
   { number: "02", title: "New product capability", focus: "Product development · Integration · Full-stack work", summary: "A product capability spanning frontend and backend systems." },
   { number: "03", title: "Map rendering performance", focus: "Rendering · Maps · Performance analysis", summary: "Investigating rendering performance in a map-based interface." },
-  { number: "04", title: "Product system integration", focus: "Architecture · Integration · Cross-team delivery", summary: "Modular architecture and collaboration on a product integration.", status: "Optional fourth candidate" },
 ];
 ---
 
@@ -24,11 +23,10 @@ const candidates = [
           <article class="card">
             <span class="card-number">{item.number} / CANDIDATE</span>
             <h2>{item.title}</h2><p class="work-focus">{item.focus}</p><p>{item.summary}</p>
-            <span class="card-status">{item.status ?? "Potential case study"}</span>
+            <span class="card-status">Potential case study</span>
           </article>
         ))}
       </div>
-      <p class="placeholder-note" style="margin-top: 1.5rem">The fourth example is optional; it will stay only if it adds distinct evidence.</p>
     </div>
   </section>
 </SiteLayout>
