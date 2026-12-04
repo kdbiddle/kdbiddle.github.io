@@ -1,0 +1,37 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+
+const candidates = [
+  { number: "01", title: "Complex product workspace", focus: "Frontend architecture · TypeScript · React", summary: "A focused account of product context, frontend structure, collaboration, and the tradeoffs behind a complex workflow." },
+  { number: "02", title: "Product capability across system boundaries", focus: "Product development · Integration · Full-stack thinking", summary: "A focused account of how a new product capability was approached across user experience and supporting systems." },
+  { number: "03", title: "Visualization performance investigation", focus: "Rendering · Maps · Performance analysis", summary: "A focused account of diagnosing a rendering bottleneck, evaluating options, and validating the outcome." },
+  { number: "04", title: "Modular system integration", focus: "Architecture · Integration · Cross-team delivery", summary: "A focused account of the boundaries, collaboration, and technical decisions in a product integration." },
+];
+---
+
+<SiteLayout title="Work" description="Selected professional engineering case studies by Kevin Biddle." currentPage="work">
+  <section class="page-hero">
+    <div class="container">
+      <p class="eyebrow">Selected work</p>
+      <h1 class="display-title">The thinking behind <em>the work.</em></h1>
+      <p class="lead">A small collection of professional case studies is being developed. Each will explain the problem, my specific contribution, the choices made, and what changed.</p>
+    </div>
+  </section>
+  <section class="section">
+    <div class="container">
+      <div class="card-grid">
+        {candidates.map((item) => (
+          <article class="card">
+            <span class="card-number">{item.number} / WORK IN PROGRESS</span>
+            <h2>{item.title}</h2><p class="work-focus">{item.focus}</p><p>{item.summary}</p>
+            <span class="card-status">Draft placeholder · details to verify</span>
+          </article>
+        ))}
+      </div>
+      <p class="placeholder-note" style="margin-top: 1.5rem">Project names, role descriptions, outcomes, metrics, and examples will be added only after accuracy and disclosure review.</p>
+    </div>
+  </section>
+</SiteLayout>
+<style>
+  .work-focus { margin-bottom: 0.65rem !important; color: var(--green) !important; font-size: 0.72rem !important; font-family: var(--mono); }
+</style>

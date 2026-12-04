@@ -1,0 +1,58 @@
+---
+import SiteLayout from "../layouts/SiteLayout.astro";
+
+const work = [
+  { number: "01", title: "A complex product workspace", description: "A case study on shaping a maintainable frontend for a demanding product workflow." },
+  { number: "02", title: "A product capability across systems", description: "A case study on the decisions involved in connecting a new product experience to its supporting systems." },
+  { number: "03", title: "A rendering performance investigation", description: "A case study on diagnosing a visualization bottleneck and evaluating implementation tradeoffs." },
+];
+---
+
+<SiteLayout title="Home" description="Kevin Biddle is a software engineer focused on complex frontend products, technical ownership, and thoughtful engineering." currentPage="home">
+  <section class="home-hero">
+    <div class="container hero-layout">
+      <div class="hero-copy">
+      <p class="eyebrow">Kevin Biddle · Software Engineer</p>
+      <h1 class="display-title hero-title">Building thoughtful <span class="second-line">software for complex work.</span></h1>
+      <p class="lead">I focus on complex frontend products with TypeScript and React, bringing broader full-stack perspective to the systems and teams around them.</p>
+      <div class="hero-actions">
+        <a class="button button-primary" href="/work/">Explore selected work <span aria-hidden="true">↗</span></a>
+        <a class="button" href="/about/#contact">Get in touch</a>
+      </div>
+      <div class="signal-row" aria-label="Areas of focus">
+        <span>Frontend depth</span><span>Product engineering</span><span>Technical ownership</span>
+      </div>
+      </div>
+      <img class="hero-portrait" src="/kevin-headshot.jpeg" alt="Kevin Biddle" width="800" height="800" fetchpriority="high" />
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-heading">
+        <div><p class="eyebrow">Selected work</p><h2>Problems worth explaining.</h2></div>
+        <a href="/work/">See the work page <span aria-hidden="true">↗</span></a>
+      </div>
+      <p class="section-intro">Professional case studies are being prepared with care for accurate attribution and appropriate disclosure.</p>
+      <div class="card-grid">
+        {work.map((item) => (
+          <article class="card">
+            <span class="card-number">{item.number} / CASE STUDY</span>
+            <h3>{item.title}</h3><p>{item.description}</p>
+            <span class="card-status">Details in progress</span>
+          </article>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="container">
+      <div class="section-heading">
+        <div><p class="eyebrow">Writing</p><h2>Notes on engineering judgment.</h2></div>
+        <a href="/writing/">Writing topics <span aria-hidden="true">↗</span></a>
+      </div>
+      <p class="section-intro">Technical write-ups will share the reasoning behind engineering decisions, once the examples are ready to discuss.</p>
+    </div>
+  </section>
+</SiteLayout>
