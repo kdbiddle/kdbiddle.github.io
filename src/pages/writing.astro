@@ -1,34 +1,43 @@
 ---
 import SiteLayout from "../layouts/SiteLayout.astro";
-
-const topics = [
-  "Keeping large React apps maintainable",
-  "Handling asynchronous data in React interfaces",
-  "Making asynchronous product workflows reliable",
-  "Investigating rendering performance in map-based interfaces",
-];
+import { articles } from "../data/articles";
 ---
 
-<SiteLayout title="Writing" description="Planned technical writing topics about frontend engineering, workflows, performance, and architecture." currentPage="writing">
+<SiteLayout title="Writing" description="Technical writing about engineering decisions, performance, and implementation." currentPage="writing">
   <section class="page-hero">
     <div class="container">
-      <p class="eyebrow">Writing & artifacts</p>
-      <h1 class="display-title">Topics I’m considering</h1>
-      <p class="lead">I want to explain the engineering choices behind the work: what problem I faced, what options I considered, and why I chose an approach.</p>
+      <p class="eyebrow">Technical writing</p>
+      <h1 class="display-title">Writing</h1>
+      <p class="lead">Notes on engineering problems, the tradeoffs behind an approach, and what the evidence tells us.</p>
     </div>
   </section>
-  <section class="section">
+  <section class="section" aria-labelledby="articles-heading">
     <div class="container">
-      <p class="placeholder-note">These are possible topics, not published articles. I’ll choose one when I have a concrete example I can share.</p>
-      <ol class="topic-list">
-        {topics.map((topic, index) => (
-          <li>
-            <span class="topic-index">{String(index + 1).padStart(2, "0")}</span>
-            <span class="topic-title">{topic}</span>
-            <span class="topic-status">Possible topic</span>
-          </li>
+      <div class="section-heading">
+        <h2 id="articles-heading">Articles</h2>
+      </div>
+      <div class="article-list">
+        {articles.map((article) => (
+          <article class="article-entry">
+            <div class="entry-meta">
+              <span class="entry-topics">{article.topics.join(" · ")}</span>
+            </div>
+            <h3><a href={article.href}>{article.title}</a></h3>
+            <p>{article.description}</p>
+            <a class="entry-link" href={article.href}>Read the article <span aria-hidden="true">↗</span></a>
+          </article>
         ))}
-      </ol>
+      </div>
     </div>
   </section>
 </SiteLayout>
+
+<style>
+  .article-list { border-top: 1px solid var(--line); }
+  .article-entry { padding: clamp(1.5rem, 4vw, 3rem) 0; border-bottom: 1px solid var(--line); }
+  .entry-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; color: var(--muted); font-size: 0.9rem; }
+  .article-entry h3 { margin: 0.75rem 0; font: 600 clamp(1.65rem, 4vw, 2.7rem)/1.15 var(--display); letter-spacing: -0.03em; }
+  .article-entry h3 a { text-decoration: none; }
+  .article-entry p { max-width: 65ch; margin: 0 0 1rem; color: var(--muted); }
+  .entry-link { color: var(--accent-dark); font-weight: 600; }
+</style>

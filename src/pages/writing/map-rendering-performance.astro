@@ -1,0 +1,228 @@
+---
+import SiteLayout from "../../layouts/SiteLayout.astro";
+import { codeToHtml } from "shiki";
+import { articles } from "../../data/articles";
+
+const article = articles[0];
+
+const cpuFilterCode = await codeToHtml(`const filteredData = useMemo(() => ({
+  ...data,
+  features: data.features.filter((feature) =>
+    matchesServiceLevel(feature.properties, serviceLevel, [coverageType])
+  ),
+}), [data, serviceLevel, coverageType]);`, { lang: "javascript", theme: "github-dark" });
+
+const sourceLayerCode = await codeToHtml(`import { Source, Layer } from 'react-map-gl/maplibre';
+
+// Inside the map component
+return (
+  <Source id="coverage" type="geojson" data={filteredData}>
+    <Layer
+      id="coverage-fill"
+      type="fill"
+      paint={{ 'fill-color': '#1d7e5c', 'fill-opacity': 0.7 }}
+    />
+    <Layer
+      id="coverage-outline"
+      type="line"
+      paint={{ 'line-color': '#384a53', 'line-width': 0.6 }}
+    />
+  </Source>
+);`, { lang: "tsx", theme: "github-dark" });
+
+const deckFilterCode = await codeToHtml(`import { DataFilterExtension } from '@deck.gl/extensions';
+
+const serviceFilter = new DataFilterExtension({ filterSize: 1 });
+
+const filterProps = {
+  getFilterValue: (feature) => {
+    const level = getDominantServiceLevel(
+      feature.properties, [coverageType]
+    );
+    return level ? SERVICE_LEVEL_CODES[level] : 0;
+  },
+  filterRange: getServiceFilterRange(serviceLevel),
+  extensions: [serviceFilter],
+  updateTriggers: { getFilterValue: coverageType },
+};`, { lang: "javascript", theme: "github-dark" });
+
+const deckLayerCode = await codeToHtml(`import { useControl } from 'react-map-gl/maplibre';
+import { MapLibreOverlay } from '@deck.gl/maplibre';
+import { GeoJsonLayer } from '@deck.gl/layers';
+
+// Inside the map component
+const layer = new GeoJsonLayer({
+  id: 'coverage',
+  data,
+  filled: true,
+  stroked: true,
+  getFillColor: [29, 126, 92, 180],
+  getLineColor: [56, 74, 83, 255],
+  getLineWidth: 0.6,
+  lineWidthUnits: 'pixels',
+  ...filterProps,
+});
+
+const overlay = useControl(() => new MapLibreOverlay({
+  interleaved: true,
+}));
+overlay.setProps({ layers: [layer] });
+return null;`, { lang: "tsx", theme: "github-dark" });
+---
+
+<SiteLayout
+  title={article.title}
+  description="How I investigated slow map updates and moved repeated GeoJSON filtering to deck.gl’s GPU filter path."
+  currentPage="writing"
+  robots="noindex, nofollow"
+>
+  <section class="page-hero">
+    <div class="container">
+      <h1 class="display-title">{article.title}</h1>
+      <p class="lead">On a broadband coverage map, switching filters left the app sluggish. I investigated repeated client-side filtering and explored deck.gl’s GPU filter path.</p>
+      <p class="benchmark-intro">The CPU path filters and resubmits GeoJSON, while deck.gl changes the filter range on the loaded layer. The local reproduction measured visibility switches after data loaded. MapLibre and deck.gl use different completion signals, so the ratio compares the two app paths. <a href="#benchmark">See the benchmark method and results</a>.</p>
+    </div>
+  </section>
+
+  <section class="section article-section">
+    <article class="narrow article-body">
+
+      <h2>The problem</h2>
+      <p>I worked on a closed-source broadband mapping app that displayed GeoJSON coverage polygons at several geographic levels. Users could filter the map by geography and feature properties.</p>
+      <p>At wider zoom levels, the map became sluggish after zooming, panning, or changing filters. The client already had the viewport data in memory, so fetching it again for each filter change could add a slow roundtrip.</p>
+
+      <h2>Where it slowed down</h2>
+      <p>I added performance traces around the map updates. They pointed to the <code>Source</code> and <code>Layer</code> path, where the client filtered the GeoJSON collection and passed the result back to the map source.</p>
+      <p>These excerpts from the reproduction show the array filter and the source update. The helper checks the selected coverage type and service level.</p>
+      <div class="code-example">
+        <h3>Filter the GeoJSON</h3>
+        <div set:html={cpuFilterCode} />
+        <h3>Render the filtered source</h3>
+        <div set:html={sourceLayerCode} />
+      </div>
+
+      <h2>The fix</h2>
+      <p>While reading the documentation, I found deck.gl’s <a href="https://deck.gl/docs/api-reference/extensions/data-filter-extension"><code>DataFilterExtension</code></a>. I built an alternative that kept the loaded collection in a <code>GeoJsonLayer</code> and used GPU filter attributes to control visibility.</p>
+      <p>In the reproduction, the filter accessor supplies a value for each feature. Changing the filter range controls visibility in the layer.</p>
+      <div class="code-example">
+        <h3>Configure the filter</h3>
+        <div set:html={deckFilterCode} />
+        <h3>Render the deck.gl layer</h3>
+        <div set:html={deckLayerCode} />
+      </div>
+      <p>I deployed the branch through the normal build pipeline and compared both paths across zoom levels, geographic units, and feature properties. I repeated the measurements and compared medians to reduce the effect of noise.</p>
+
+      <h2>Reproducing the workload</h2>
+      <p>For a public reproduction, I built a map using NYC building footprints. The app filters by building type and roof height and lets me switch between the MapLibre and deck.gl paths.</p>
+      <p>The benchmark warms up both renderers, then repeats visibility switches and reports median and p95 elapsed times.</p>
+
+      <aside class="measurement-note" id="benchmark" aria-label="Reproduction benchmark results">
+        <h3>What the benchmark shows</h3>
+        <p>With 10,000 NYC building footprints loaded, I collected 100 visibility-repaint samples per renderer. The median was 590.0 ms for MapLibre and 20.7 ms for deck.gl, a <strong class="result-highlight">28.5× ratio</strong>. The p95 times were 591.8 ms and 22.1 ms, a 26.8× ratio.</p>
+        <figure class="benchmark-figure" aria-labelledby="benchmark-caption">
+          <div class="benchmark-plot" role="img" aria-label="Visibility repaint times on a zero to 600 millisecond scale. Median: MapLibre 590 milliseconds, deck.gl 20.7 milliseconds. p95: MapLibre 591.8 milliseconds, deck.gl 22.1 milliseconds.">
+            <div class="plot-heading"><span>Visibility repaint</span><span>Milliseconds · lower is faster</span></div>
+            <div class="plot-axis" aria-hidden="true"><span>Renderer</span><span class="axis-ticks"><i>0</i><i>200</i><i>400</i><i>600 ms</i></span><span>Time</span></div>
+            <div class="plot-measure">
+              <strong>Median</strong>
+              <div class="plot-series"><span>MapLibre</span><span class="plot-track"><i class="plot-bar" style="--bar-width: 98.3%"></i></span><b>590.0 ms</b></div>
+              <div class="plot-series"><span>deck.gl</span><span class="plot-track"><i class="plot-bar plot-bar-secondary" style="--bar-width: 3.45%"></i></span><b>20.7 ms</b></div>
+            </div>
+            <div class="plot-measure">
+              <strong>p95</strong>
+              <div class="plot-series"><span>MapLibre</span><span class="plot-track"><i class="plot-bar" style="--bar-width: 98.63%"></i></span><b>591.8 ms</b></div>
+              <div class="plot-series"><span>deck.gl</span><span class="plot-track"><i class="plot-bar plot-bar-secondary" style="--bar-width: 3.68%"></i></span><b>22.1 ms</b></div>
+            </div>
+          </div>
+          <figcaption class="benchmark-caption" id="benchmark-caption">Figure 1. Visibility repaint after data loaded. 100 samples per renderer, after two warmup passes.</figcaption>
+        </figure>
+        <p class="measurement-caveat">The app times each visibility switch from its start to MapLibre’s idle event or to two animation frames after deck.gl’s render callback. These are app measurements with different completion signals. Results can vary with the browser, device, viewport, and data.</p>
+      </aside>
+
+      <figure class="filter-flow" aria-labelledby="filter-flow-caption">
+        <div class="flow-row">
+          <strong>MapLibre</strong>
+          <span>Viewport GeoJSON</span><span aria-hidden="true">→</span>
+          <span>JavaScript array filter</span><span aria-hidden="true">→</span>
+          <span>Updated source</span>
+        </div>
+        <div class="flow-row">
+          <strong>deck.gl</strong>
+          <span>Viewport GeoJSON</span><span aria-hidden="true">→</span>
+          <span>GeoJsonLayer + GPU filter</span><span aria-hidden="true">→</span>
+          <span>Visible features</span>
+        </div>
+        <figcaption id="filter-flow-caption">Figure 2. The change moved repeated filtering from JavaScript array processing into the deck.gl layer.</figcaption>
+      </figure>
+
+      <h2>What I learned</h2>
+      <p>The benchmark showed a large difference in the time reported for visibility switches after data loaded. It does not measure API latency, initial data ingestion, or isolated GPU execution time. The completion signals also differ, so the ratio describes these two app paths under the conditions of this run.</p>
+
+      <nav class="article-return" aria-label="Writing navigation">
+        <a href="/writing/">← All writing</a>
+      </nav>
+    </article>
+  </section>
+</SiteLayout>
+
+<style>
+  .page-hero .display-title { max-width: 900px; text-wrap: balance; }
+  .benchmark-intro { max-width: 70ch; color: var(--muted); font-size: 0.95rem; }
+  .benchmark-intro a { color: var(--accent-dark); }
+  .article-section { padding-top: 2rem; }
+  .article-body { width: min(100% - 2rem, 88ch); max-width: 100%; padding-bottom: 4rem; }
+  .article-deck { color: var(--green); font-size: 1.12rem; font-weight: 600; }
+  .article-body h2 { margin: 3.1rem 0 0.8rem; font: 600 clamp(1.55rem, 3vw, 2rem)/1.15 var(--display); letter-spacing: -0.04em; }
+  .article-body p { color: var(--ink); }
+  .result-highlight { color: var(--highlight); font-weight: 700; }
+  .article-body code { padding: 0.08rem 0.3rem; background: rgba(23, 44, 45, 0.07); font: 0.88em var(--mono); }
+  .verify-note, .measurement-note { margin: 2.5rem 0; padding: 0; border: 0; background: transparent; }
+  .measurement-note { padding-block: 1.25rem; border-block: 1px solid var(--line); }
+  .verify-note strong { color: var(--accent-dark); }
+  .verify-note strong, .measurement-note h3 { font-family: var(--display); font-size: 1.05rem; }
+  .verify-note ul { margin: 0.8rem 0 0; padding-left: 1.2rem; color: var(--ink); }
+  .verify-note li + li { margin-top: 0.45rem; }
+  .measurement-note h3 { margin: 0; }
+  .benchmark-plot { margin: 1.5rem 0 0; padding: 1.1rem 1.25rem; border-radius: 4px; background: var(--paper-deep); color: var(--ink); font-variant-numeric: tabular-nums; }
+  .plot-heading, .plot-axis { display: grid; grid-template-columns: 5rem minmax(0, 1fr) 5.2rem; gap: 0.85rem; align-items: end; }
+  .plot-heading { padding-bottom: 0.75rem; border-bottom: 1px solid var(--ink); font-size: 0.78rem; font-weight: 600; }
+  .plot-heading span:last-child { grid-column: 2 / -1; color: var(--muted); font-size: 0.7rem; font-weight: 400; text-align: right; }
+  .plot-axis { padding: 0.65rem 0; color: var(--muted); font: 0.65rem var(--mono); }
+  .axis-ticks { display: flex; justify-content: space-between; }
+  .axis-ticks i { font-style: normal; }
+  .plot-axis > span:last-child { text-align: right; }
+  .plot-measure { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: 0 0.85rem; padding: 0.8rem 0; border-top: 1px solid var(--line); }
+  .plot-measure > strong { grid-row: span 2; align-self: center; font-size: 0.82rem; }
+  .plot-series { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr) 5.2rem; gap: 0.6rem; align-items: center; min-height: 1.65rem; font-size: 0.75rem; }
+  .plot-series b { font: 0.74rem var(--mono); text-align: right; }
+  .plot-track { display: block; height: 0.45rem; background: repeating-linear-gradient(to right, var(--line) 0, var(--line) 1px, transparent 1px, transparent 33.333%); }
+  .plot-bar { display: block; width: var(--bar-width); height: 100%; background: var(--accent-dark); }
+  .plot-bar-secondary { background: var(--highlight); }
+  .benchmark-figure { margin: 1.5rem 0; }
+  .benchmark-caption, .filter-flow figcaption { margin-top: 0.75rem; color: var(--muted); font-size: 0.85rem; }
+  .article-body .measurement-caveat { margin: 0.75rem 0 0; color: var(--muted); font-size: 0.85rem; line-height: 1.55; }
+  .filter-flow { margin: 1.5rem 0; padding: 0.5rem 0; border-block: 1px solid var(--line); }
+  .flow-row { display: grid; grid-template-columns: 6.2rem minmax(0, 1fr) 1rem minmax(0, 1fr) 1rem minmax(0, 1fr); gap: 0.55rem; align-items: center; padding: 0.7rem 0; }
+  .flow-row + .flow-row { border-top: 1px solid var(--line); }
+  .flow-row strong { color: var(--green); font-size: 0.78rem; }
+  .flow-row span:not([aria-hidden]) { padding: 0.55rem; background: var(--paper-deep); border-radius: 0.4rem; font-size: 0.78rem; line-height: 1.35; }
+  .flow-row span[aria-hidden] { color: var(--muted); text-align: center; }
+  .code-example { min-width: 0; margin: 1.5rem 0; }
+  .code-example h3 { margin: 0 0 0.55rem; font: 0.7rem var(--mono); letter-spacing: 0.04em; text-transform: uppercase; }
+  .code-example :global(pre) + h3, .code-example > div + h3 { margin-top: 1rem; }
+  .code-example :global(pre) { margin: 0; padding: 1.1rem 1.25rem; overflow-x: auto; border-radius: 4px; }
+  .code-example :global(pre code) { padding: 0; background: transparent; color: inherit; font: 0.85rem/1.75 var(--mono); white-space: pre; }
+  .article-return { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--line); color: var(--accent-dark); }
+  @media (max-width: 600px) {
+    .page-hero .display-title { font-size: clamp(2.25rem, 9vw, 3.25rem); line-height: 1.08; }
+    .verify-note, .measurement-note { padding: 1rem; }
+    .plot-heading, .plot-axis { grid-template-columns: 3.8rem minmax(0, 1fr) 3.8rem; gap: 0.5rem; }
+    .plot-measure { grid-template-columns: 3.8rem minmax(0, 1fr); gap: 0 0.5rem; }
+    .plot-series { grid-template-columns: 4.2rem minmax(0, 1fr) 4.5rem; gap: 0.4rem; font-size: 0.7rem; }
+    .flow-row { grid-template-columns: 1fr 1rem 1fr; }
+    .flow-row strong { grid-column: 1 / -1; }
+    .flow-row span:nth-child(4) { grid-column: 1; }
+    .flow-row span:nth-child(5) { grid-column: 2; grid-row: 3; }
+    .flow-row span:nth-child(6) { grid-column: 3; grid-row: 3; }
+  }
+</style>

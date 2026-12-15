@@ -4,13 +4,15 @@ import "../styles/global.css";
 interface Props {
   title: string;
   description: string;
-  currentPage?: "home" | "work" | "writing" | "about";
+  currentPage?: "home" | "writing" | "about";
+  robots?: string;
 }
 
 const {
   title,
   description,
   currentPage = "home",
+  robots,
 } = Astro.props;
 const fullTitle = title === "Home" ? "Kevin Biddle — Software Engineer" : title + " — Kevin Biddle";
 ---
@@ -21,7 +23,8 @@ const fullTitle = title === "Home" ? "Kevin Biddle — Software Engineer" : titl
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
-    <meta name="theme-color" content="#f4f2eb" />
+    {robots && <meta name="robots" content={robots} />}
+    <meta name="theme-color" content="#15263a" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>{fullTitle}</title>
   </head>
@@ -34,7 +37,6 @@ const fullTitle = title === "Home" ? "Kevin Biddle — Software Engineer" : titl
         <span class="wordmark-role">Software Engineer</span>
       </a>
       <nav class="primary-nav" aria-label="Primary navigation">
-        <a href="/work/" aria-current={currentPage === "work" ? "page" : undefined}>Work</a>
         <a href="/writing/" aria-current={currentPage === "writing" ? "page" : undefined}>Writing</a>
         <a href="/about/" aria-current={currentPage === "about" ? "page" : undefined}>About</a>
         <a class="nav-contact" href="/about/#contact">Get in touch <span aria-hidden="true">↗</span></a>
