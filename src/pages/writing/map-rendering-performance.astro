@@ -80,7 +80,7 @@ return null;`, { lang: "tsx", theme: "github-dark" });
     <div class="container">
       <h1 class="display-title">{article.title}</h1>
       <p class="lead">On a broadband coverage map, switching filters left the app sluggish. I investigated repeated client-side filtering and explored deck.gl’s GPU filter path.</p>
-      <p class="benchmark-intro">The CPU path filters and resubmits GeoJSON, while deck.gl changes the filter range on the loaded layer. The local reproduction measured visibility switches after data loaded. MapLibre and deck.gl use different completion signals, so the ratio compares the two app paths. <a href="#benchmark">See the benchmark method and results</a>.</p>
+      <p class="benchmark-intro">A local benchmark compares how quickly MapLibre and deck.gl update the map when a filter changes. <a href="#benchmark">See the benchmark results</a>.</p>
     </div>
   </section>
 
